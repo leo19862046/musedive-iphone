@@ -321,16 +321,16 @@ final class PilotSession: ObservableObject {
         if !link.hid || !link.paired {
             phase = .preparing(String(localized: "Connecting to the board"))
             link.find()
-            guard await until(15, { self.link.hid && self.link.paired }) else {
-                if startingShare { await screen.stop() }
-                return fail(String(localized: "Cannot connect to the board. Check that it is on and connected in the iPhone's Bluetooth settings."))
+            if !(await until(15, { self.link.hid && self.link.paired })) {
+                // No-board test build: continue to screen sharing so the capture path can be verified.
+                phase = .preparing(String(localized: "No board; testing screen sharing only"))
             }
         }
         if !screen.isSharing {
             guard !unseen, await requestSharing() else { return false }
         }
         if calibration == nil { calibration = savedCalibration() }
-        if calibration == nil {
+        if calibration == nil && link.hid && link.paired {
             guard !unseen else { return false }
             phase = .preparing(String(localized: "Lining up the pointer starts when the sheet is closed"))
             // The system sheet floats over this app; clicks sent before it is gone would land on it.
